@@ -102,7 +102,9 @@ const row = (m, r, ctx, c) => { const tag = tagText(r, ctx.now);
     t(pctText(r?.pct, ctx.locale), 13, "semibold", { color: tone(r?.pct ?? 0), width: c.d1, frameAlign: "trailing", monospacedDigit: true, contentTransition: "numericText" }),
     c.hi ? t(pctText(r?.off, ctx.locale, c.bar ? 0 : 1), 13, "regular", { color: gray, width: c.hi, frameAlign: "trailing", monospacedDigit: true }) : null,
     c.bar ? (r ? range(r.pos, c.bar) : Spacer({ minLength: c.bar, maxWidth: c.bar })) : null); };
-const table = (ctx, list, c) => VStack({ spacing: 0, maxWidth: "infinity" }, c.head ? head(c) : null, list.map(m => row(m, ctx.state.rows[m.key], ctx, c)));
+// c.breaks: a thin line after these rows (indices | stocks | Brent and EUR/USD)
+const table = (ctx, list, c) => VStack({ spacing: 0, maxWidth: "infinity" }, c.head ? head(c) : null,
+  list.flatMap(m => [row(m, ctx.state.rows[m.key], ctx, c), c.breaks?.includes(m.key) ? Divider({ padding: { vertical: 2 } }) : null]));
 const refresh = () => Button({ action: "refresh" }, Icon("arrow-clockwise", { label: "Refresh", font: 17, color: gray, width: 32, height: 32, frameAlign: "trailing" }));
 const moodLine = (ctx, big) => { const f = ctx.state.fg;
   return HStack({ spacing: 6, height: 32, maxWidth: "infinity" },
@@ -147,9 +149,9 @@ widget = {
         ctx.state.fg ? t(ctx.state.fg.score + " " + moodWord(ctx.state.fg.rating), 13, "semibold", { color: moodColor(ctx.state.fg.rating) }) : t("\u2013", 13, "semibold")));
     // Medium: 4 rows and the Fear & Greed line fill the 122 pt, so the column heads stay in large.
     if (f === "medium") return VStack(col, table(ctx, MARKETS.filter(m => ["spx", "ndx", "em", "fx"].includes(m.key)),{ gap: 6, h: 22, price: 66, d1: 50, hi: 52 }), Spacer({ minLength: 0 }), moodLine(ctx, 17));
-    const big = { gap: 4, head: 24, h: 28, price: 59, d1: 46, hi: 41, bar: 29 };
+    const big = { gap: 4, head: 24, h: 28, price: 59, d1: 46, hi: 41, bar: 29, breaks: ["em", "meta"] };
     if (f === "extraWide") return HStack({ ...root, spacing: 32, align: "top" },
-      VStack({ spacing: 0, maxWidth: "infinity", maxHeight: "infinity" }, table(ctx, MARKETS, { ...big, h: 32 }), Spacer({ minLength: 0 })),
+      VStack({ spacing: 0, maxWidth: "infinity", maxHeight: "infinity" }, table(ctx, MARKETS, { ...big, h: 31 }), Spacer({ minLength: 0 })),
       VStack({ spacing: 12, maxWidth: "infinity", maxHeight: "infinity" }, moodLine(ctx, 20), history(ctx, 268)));
     if (f === "extraLarge") return VStack(col, table(ctx, MARKETS, { ...big, h: 34 }), Spacer({ minLength: 8 }), moodLine(ctx, 20), Spacer({ minLength: 8 }), history(ctx, 120));
     return VStack(col, table(ctx, MARKETS, big), Spacer({ minLength: 0 }), moodLine(ctx, 20));
