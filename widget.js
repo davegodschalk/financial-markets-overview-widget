@@ -146,8 +146,8 @@ widget = {
       VStack({ align: "leading", spacing: 6 }, t("Fear & Greed", 13, "regular", { color: gray }),
         ctx.state.fg ? t(ctx.state.fg.score + " " + moodWord(ctx.state.fg.rating), 13, "semibold", { color: moodColor(ctx.state.fg.rating) }) : t("\u2013", 13, "semibold")));
     // Medium: 4 rows and the Fear & Greed line fill the 122 pt, so the column heads stay in large.
-    if (f === "medium") return VStack(col, table(ctx, MARKETS.filter(m => ["spx", "ndx", "em", "fx"].includes(m.key)),{ gap: 6, h: 22, price: 56, d1: 48, hi: 50 }), Spacer({ minLength: 0 }), moodLine(ctx, 17));
-    const big = { gap: 4, head: 24, h: 28, price: 52, d1: 46, hi: 40, bar: 34 };
+    if (f === "medium") return VStack(col, table(ctx, MARKETS.filter(m => ["spx", "ndx", "em", "fx"].includes(m.key)),{ gap: 6, h: 22, price: 66, d1: 50, hi: 52 }), Spacer({ minLength: 0 }), moodLine(ctx, 17));
+    const big = { gap: 4, head: 24, h: 28, price: 59, d1: 46, hi: 41, bar: 29 };
     if (f === "extraWide") return HStack({ ...root, spacing: 32, align: "top" },
       VStack({ spacing: 0, maxWidth: "infinity", maxHeight: "infinity" }, table(ctx, MARKETS, { ...big, h: 32 }), Spacer({ minLength: 0 })),
       VStack({ spacing: 12, maxWidth: "infinity", maxHeight: "infinity" }, moodLine(ctx, 20), history(ctx, 268)));
