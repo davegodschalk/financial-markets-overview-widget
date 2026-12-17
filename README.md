@@ -18,7 +18,7 @@ Ein Home-Screen-Widget für die Claude-App: neun Märkte (S&P 500, Nasdaq-100, F
 ## Daten
 
 - Kurse: Yahoo Finance (inoffizielle Chart-Schnittstelle), Fear & Greed: CNN (inoffiziell). Beide können sich ohne Vorwarnung ändern. Jedes Widget lädt die Daten selbst; das Repository enthält keine Kursdaten.
-- Euro-Werte: US-Notierungen werden mit dem aktuellen EUR/USD-Kurs umgerechnet; vormittags werden Xetra-Notierungen genutzt. Es gilt immer der neueste Kurs.
-- Kennzeichen: ohne Kennzeichen = Echtzeit, „15m“ = Xetra (15 Min. verzögert), „F“ = Futures (ca. 10 Min. verzögert), „closed“ = letzter Handel über 45 Min. her.
+- Euro-Werte: US-Notierungen werden mit dem aktuellen EUR/USD-Kurs umgerechnet; morgens werden Frankfurt (ab 8:00) und Xetra (ab 9:00) genutzt, abends die US-Nachbörse bis 2:00. Es gilt immer der neueste Kurs.
+- Kennzeichen: ohne Kennzeichen = Echtzeit, „15m“ = Xetra oder Frankfurt (15 Min. verzögert), „F“ = Futures (ca. 10 Min. verzögert), „AH“ = US-Nachbörse (bis 2:00 Uhr), Mond = letzter Handel über 45 Min. her.
 
 Keine Anlageberatung.

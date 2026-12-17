@@ -24,22 +24,23 @@ const UP = P("#1E7B34", "#4CD964"), DOWN = P("#C0392B", "#FF6B5E"), TRACK = { co
 const YAHOO = "https://query1.finance.yahoo.com/v8/finance/chart/";
 const CNN = "https://production.dataviz.cnn.io/index/fearandgreed/graphdata/";
 const HEAD = { "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1", "Accept": "application/json" };
-// kind: idx (index, live), fut (CME futures, 10 min), brent (ICE futures), us (US listing, live, shown in euros), de (Xetra, 15 min, euros), fx
+// kind: idx (index, live), fut (CME futures, 10 min), brent (ICE futures), us (US listing, live, shown in euros), de (Xetra 9:00-17:30 or Frankfurt 8:00-22:00, 15 min, euros), fx
 const MARKETS = [
   { key: "spx", name: "S&P 500", from: [{ s: "^GSPC", kind: "idx" }, { s: "ES=F", kind: "fut" }] },
   { key: "ndx", name: "Nasdaq-100", from: [{ s: "^NDX", kind: "idx" }, { s: "NQ=F", kind: "fut" }] },
   { key: "all", name: "FTSE All Cap", from: [{ s: "VT", kind: "us" }, { s: "VGLA.DE", kind: "de" }] },   // Xetra: Vanguard FTSE Global All-Cap (since Aug 2026, so its 52 weeks are shorter until Aug 2027)
-  { key: "em", name: "MSCI EM", from: [{ s: "EEM", kind: "us" }, { s: "XMME.DE", kind: "de" }] },   // Xetra: Xtrackers MSCI Emerging Markets
-  { key: "goog", name: "Alphabet", from: [{ s: "GOOGL", kind: "us" }, { s: "ABEA.DE", kind: "de" }] },
-  { key: "sap", name: "SAP", from: [{ s: "SAP.DE", kind: "de" }, { s: "SAP", kind: "us" }] },
-  { key: "meta", name: "Meta", from: [{ s: "META", kind: "us" }, { s: "FB2A.DE", kind: "de" }] },
+  { key: "em", name: "MSCI EM", from: [{ s: "EEM", kind: "us" }, { s: "XMME.DE", kind: "de" }, { s: "XMME.F", kind: "de" }] },   // Xtrackers MSCI Emerging Markets, Xetra and Frankfurt
+  { key: "goog", name: "Alphabet", from: [{ s: "GOOGL", kind: "us" }, { s: "ABEA.DE", kind: "de" }, { s: "ABEA.F", kind: "de" }] },
+  { key: "sap", name: "SAP", from: [{ s: "SAP.DE", kind: "de" }, { s: "SAP.F", kind: "de" }, { s: "SAP", kind: "us" }] },
+  { key: "meta", name: "Meta", from: [{ s: "META", kind: "us" }, { s: "FB2A.DE", kind: "de" }, { s: "FB2A.F", kind: "de" }] },
   { key: "brent", name: "Brent", from: [{ s: "BZ=F", kind: "brent" }] },
   { key: "fx", name: "EUR/USD", from: [{ s: "EURUSD=X", kind: "fx" }] },
 ];
-const TAG = { idx: "", us: "", fx: "", de: "15m", fut: "F", brent: "F" };   // no tag: real time. F: futures (about 10 min late)
+const TAG = { idx: "", us: "", fx: "", de: "15m", fut: "F", brent: "F", post: "AH" };   // no tag: real time. F: futures (about 10 min late). AH: US after-hours
 
 // 2 reads: 1 year of daily closes (52 weeks), and today's view, whose previous close is Yahoo's own (for futures: the last settlement).
-async function chart(sym) {
+// US listings read today in 5-minute steps with extended hours: a trade after the close (until 2:00 Berlin) is the newest price. Pre-market is left out.
+async function chart(sym, us, now) {
   const get = async q => {
     const r = await fetch(YAHOO + encodeURIComponent(sym) + q, { headers: HEAD });
     if (!r.ok) throw new Error("HTTP " + r.status + " for chart " + sym + ": " + (await r.text()).slice(0, 200));
@@ -47,11 +48,19 @@ async function chart(sym) {
     if (!x?.meta || !(x.meta.regularMarketPrice > 0)) throw new Error("No price for " + sym);
     return x;
   };
-  const [x, d] = await Promise.all([get("?range=1y&interval=1d"), get("?range=1d&interval=1d")]), m = d.meta;
+  const [x, d] = await Promise.all([get("?range=1y&interval=1d"), get(us ? "?range=1d&interval=5m&includePrePost=true" : "?range=1d&interval=1d")]), m = d.meta;
   const ts = x.timestamp || [], c = x.indicators?.quote?.[0]?.close || [], pts = [];
   ts.forEach((s, i) => { if (c[i] > 0) pts.push([s * 1000, c[i]]); });
   const prev = [m.chartPreviousClose, m.previousClose].find(v => v > 0) ?? null;
-  return { price: m.regularMarketPrice, time: (m.regularMarketTime || 0) * 1000, zone: m.exchangeTimezoneName || "UTC", pts, prev };
+  let price = m.regularMarketPrice, time = (m.regularMarketTime || 0) * 1000, post = false;
+  const start = m.currentTradingPeriod?.regular?.start, end = m.currentTradingPeriod?.regular?.end, bt = d.timestamp || [], bc = d.indicators?.quote?.[0]?.close || [];
+  const open = start && end ? now >= start * 1000 && now < end * 1000 : true;   // is the main session running now
+  if (us && end) for (let i = bt.length - 1; i >= 0; i--) {
+    if (!(bc[i] > 0)) continue;
+    if (bt[i] >= end && bt[i] * 1000 > time) { price = bc[i]; time = (bt[i] + 300) * 1000; post = true; }
+    break;
+  }
+  return { price, time, zone: m.exchangeTimezoneName || "UTC", pts, prev, post, open };
 }
 // EUR/USD at a moment: the last daily close on or before it.
 const rateAt = (fx, ms) => { let v = fx.pts.length ? fx.pts[0][1] : fx.price; for (const [at, c] of fx.pts) { if (at > ms) break; v = c; } return v; };
@@ -79,7 +88,7 @@ const num = (v, digits, locale) => new Intl.NumberFormat(locale, { minimumFracti
 const pctText = (v, locale, d = 1) => (v == null || !isFinite(v) ? "\u2013" : Math.abs(v) < 0.5 * 10 ** -d ? num(0, d, locale) + "%" : (v > 0 ? "+" : "\u2212") + num(Math.abs(v), d, locale) + "%");
 const priceText = (m, r, locale) => {
   if (!r) return "\u2013";
-  const sign = m.key === "brent" ? "$" : r.kind === "us" || r.kind === "de" ? "\u20AC" : "";
+  const sign = m.key === "brent" ? "$" : r.kind === "us" || r.kind === "de" || r.kind === "post" ? "\u20AC" : "";
   return sign + num(r.price, m.key === "fx" ? 4 : r.price >= 1000 ? 0 : r.price < 10 ? 3 : 2, locale);
 };
 const tagText = (r, now) => (!r ? "" : now - r.time > 45 * 60000 ? "closed" : TAG[r.kind]);
@@ -95,9 +104,11 @@ const range = (pos, w) => ZStack({ align: "leading", width: w, height: 12, label
 const head = c => HStack({ spacing: c.gap, height: c.head, maxWidth: "infinity", padding: { bottom: 6 } },
   Spacer({ minLength: 0 }), t("1 day", 13, "regular", { color: gray, width: c.d1, frameAlign: "trailing" }),
   c.bar ? t("52 weeks", 13, "regular", { color: gray, width: c.hi + c.gap + c.bar, frameAlign: "trailing" }) : t("52w hi", 13, "regular", { color: gray, width: c.hi, frameAlign: "trailing" }));
+// A closed market shows a small moon in place of its tag, so the row keeps its width at night.
 const row = (m, r, ctx, c) => { const tag = tagText(r, ctx.now);
   return HStack({ spacing: c.gap, height: c.h, maxWidth: "infinity" },
-    HStack({ spacing: 4, maxWidth: "infinity", frameAlign: "leading" }, t(m.name, 13, "regular"), tag && c.tags !== false ? t(tag, 13, "regular", { color: muted, fixedSize: true }) : null),
+    HStack({ spacing: 4, maxWidth: "infinity", frameAlign: "leading" }, t(m.name, 13, "regular"),
+      !tag || c.tags === false ? null : tag === "closed" ? Icon("moon", { font: 17, color: muted, label: "Market closed" }) : t(tag, 13, "regular", { color: muted, fixedSize: true })),
     c.price ? t(priceText(m, r, ctx.locale), 13, "regular", { width: c.price, frameAlign: "trailing", monospacedDigit: true, contentTransition: "numericText" }) : null,
     t(pctText(r?.pct, ctx.locale), 13, "semibold", { color: tone(r?.pct ?? 0), width: c.d1, frameAlign: "trailing", monospacedDigit: true, contentTransition: "numericText" }),
     c.hi ? t(pctText(r?.off, ctx.locale, c.bar ? 0 : 1), 13, "regular", { color: gray, width: c.hi, frameAlign: "trailing", monospacedDigit: true }) : null,
@@ -127,14 +138,18 @@ widget = {
   initialState: { rows: {}, fg: null },
   refreshMinutes: 15,
   async load(ctx) {
+    const us = new Set(MARKETS.flatMap(m => m.from.filter(f => f.kind === "us").map(f => f.s)));
     const syms = [...new Set(MARKETS.flatMap(m => m.from.map(f => f.s)))], got = {};
     let failed = 0, last = null;
-    await Promise.all(syms.map(async s => { try { got[s] = await chart(s); } catch (e) { failed++; last = e; } }));
+    await Promise.all(syms.map(async s => { try { got[s] = await chart(s, us.has(s), ctx.now); } catch (e) { failed++; last = e; } }));
     try { ctx.state.fg = await fearGreed(ctx.now); } catch (e) { last = e; if (!ctx.state.fg) failed++; }
     const fx = got["EURUSD=X"];
     for (const m of MARKETS) {
-      const best = m.from.map(f => ({ ...f, d: got[f.s] })).filter(f => f.d && (f.kind !== "us" || fx)).sort((a, b) => b.d.time - a.d.time)[0];
-      if (best) ctx.state.rows[m.key] = { ...stats(best.d, best.kind === "us" ? fx : null), kind: best.kind };
+      let cands = m.from.map(f => ({ ...f, d: got[f.s] })).filter(f => f.d && (f.kind !== "us" || fx));
+      // Outside the US session an index gives way to its futures, whatever the time stamps say.
+      if (cands.some(f => f.kind === "fut")) cands = cands.filter(f => f.kind !== "idx" || f.d.open);
+      const best = cands.sort((a, b) => b.d.time - a.d.time)[0];
+      if (best) ctx.state.rows[m.key] = { ...stats(best.d, best.kind === "us" ? fx : null), kind: best.d.post ? "post" : best.kind };
     }
     if (failed > syms.length / 2 || !Object.keys(ctx.state.rows).length) throw last || new Error("No market data");
   },
@@ -148,7 +163,7 @@ widget = {
       VStack({ align: "leading", spacing: 6 }, t("Fear & Greed", 13, "regular", { color: gray }),
         ctx.state.fg ? t(ctx.state.fg.score + " " + moodWord(ctx.state.fg.rating), 13, "semibold", { color: moodColor(ctx.state.fg.rating) }) : t("\u2013", 13, "semibold")));
     // Medium: 4 rows and the Fear & Greed line fill the 122 pt, so the column heads stay in large.
-    if (f === "medium") return VStack(col, table(ctx, MARKETS.filter(m => ["spx", "ndx", "em", "fx"].includes(m.key)),{ gap: 6, h: 22, price: 66, d1: 50, hi: 52 }), Spacer({ minLength: 0 }), moodLine(ctx, 17));
+    if (f === "medium") return VStack(col, table(ctx, MARKETS.filter(m => ["spx", "ndx", "em", "fx"].includes(m.key)), { gap: 6, h: 22, price: 66, d1: 50, hi: 52 }), Spacer({ minLength: 0 }), moodLine(ctx, 17));
     const big = { gap: 4, head: 24, h: 28, price: 59, d1: 46, hi: 41, bar: 29, breaks: ["em", "meta"] };
     if (f === "extraWide") return HStack({ ...root, spacing: 32, align: "top" },
       VStack({ spacing: 0, maxWidth: "infinity", maxHeight: "infinity" }, table(ctx, MARKETS, { ...big, h: 31 }), Spacer({ minLength: 0 })),

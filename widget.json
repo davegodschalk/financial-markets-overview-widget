@@ -1,8 +1,8 @@
 {
- "skill": "e66b5286.2ca733ad",
+ "skill": "ee0a3a74.ab5d250a",
  "harness": "1.1",
  "name": "Market Overview",
- "prompt": "A stock market overview: CNN's Fear & Greed index plus FTSE Global All Cap, MSCI Emerging Markets, S&P 500, Nasdaq-100, Alphabet, SAP, Meta, Brent oil and EUR/USD. For each: price or index points, change vs the previous day, how far below the 52-week high, and the 52-week range. Prices in euros (Brent in US dollars), always the most current source (US or German listing, futures when the market is closed), with a small tag for source and delay. FTSE All Cap and MSCI EM also take a euro fund on Xetra (Vanguard FTSE Global All-Cap VGLA, even though it only started in August 2026; Xtrackers MSCI EM) so they move during European hours. Fear & Greed at the bottom with change vs yesterday and last week, and a refresh button. Medium and large only, no Lock Screen.",
+ "prompt": "A stock market overview: CNN's Fear & Greed index plus FTSE Global All Cap, MSCI Emerging Markets, S&P 500, Nasdaq-100, Alphabet, SAP, Meta, Brent oil and EUR/USD. For each: price or index points, change vs the previous day, how far below the 52-week high, and the 52-week range. Prices in euros (Brent in US dollars), always the most current source (US or German listing, futures when the market is closed), with a small tag for source and delay. FTSE All Cap and MSCI EM also take a euro fund on Xetra (Vanguard FTSE Global All-Cap VGLA, even though it only started in August 2026; Xtrackers MSCI EM) so they move during European hours. US listings include after-hours trades (until 2:00 Berlin); early in the morning the euro prices come from Frankfurt (from 8:00) or Xetra (from 9:00). Fear & Greed at the bottom with change vs yesterday and last week, and a refresh button. Medium and large only, no Lock Screen.",
  "look": {
   "level": 2,
   "style": "Calm table",
