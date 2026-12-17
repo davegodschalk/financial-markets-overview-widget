@@ -1,0 +1,29 @@
+{
+ "skill": "94bc71aa.2505ace7",
+ "harness": "1.1",
+ "name": "Market Overview",
+ "prompt": "A stock market overview: CNN's Fear & Greed index plus FTSE Global All Cap, MSCI Emerging Markets, S&P 500, Nasdaq-100, Alphabet, SAP, Meta, Brent oil and EUR/USD. For each: price or index points, change vs the previous day, how far below the 52-week high, and the 52-week range. Prices in euros (Brent in US dollars), always the most current source (US or German listing, futures when the market is closed), with a small tag for source and delay. FTSE All Cap and MSCI EM also take a euro fund on Xetra (Vanguard FTSE Global All-Cap VGLA, even though it only started in August 2026; Xtrackers MSCI EM) so they move during European hours. Fear & Greed at the bottom with change vs yesterday and last week, and a refresh button. Medium and large only, no Lock Screen.",
+ "look": {
+  "level": 2,
+  "style": "Calm table",
+  "idea": "How markets moved today and where they stand",
+  "hero": "the table of 9 markets with green and red daily changes",
+  "archetype": "color-coded list",
+  "palette": "white card, ink, gray, green and red",
+  "type": "default, 13 in the table"
+ },
+ "hosts": [
+  "query1.finance.yahoo.com",
+  "production.dataviz.cnn.io"
+ ],
+ "location": false,
+ "settings": [],
+ "connector": null,
+ "updates": [
+  {
+   "kind": "poll",
+   "origin": "inferred",
+   "minutes": 15
+  }
+ ]
+}
